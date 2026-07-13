@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+.venv/
+venv/
+env/
+
+# 第三方引入代码
+vendor/
+
+# 运行时配置（含密钥）
+config.local.py
+
+# 临时文件
+*.bak
+*.swp
+*.swo
+*~
+.DS_Store

@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>军师团</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <main class="page">
+    <header class="hero">
+      <div>
+        <p class="eyebrow">Strategic Decision Council</p>
+        <h1>军师团</h1>
+        <p class="subtitle">面向严肃决策的多视角评估工具：独立判断、分歧答辩、简版会议纪要与 SWOT。</p>
+      </div>
+      <button id="toggleConfig" class="secondary">设置</button>
+    </header>
+
+    <section id="configPanel" class="panel hidden">
+      <h2>设置</h2>
+      <div class="grid form-grid">
+        <label>API Key<input id="apiKey" type="password" placeholder="sk-... 或方舟 API Key"></label>
+        <label>Base URL<input id="baseUrl" type="text" placeholder="https://.../v1"></label>
+        <label>模型<input id="model" type="text" placeholder="模型名称"></label>
+        <label>Temperature<input id="temperature" type="number" min="0" max="2" step="0.1"></label>
+        <label class="wide">输出文件保存位置
+          <span class="path-row">
+            <input id="reportsDir" type="text" placeholder="可选：例如 /home/sun/军师团报告">
+            <button id="browseReportsDir" class="secondary" type="button">浏览文件夹</button>
+          </span>
+        </label>
+        <label class="wide">军师人名
+          <span class="path-row">
+            <input id="advisorPersonName" type="text" placeholder="输入人名，例如 段永平、张小龙、任正非">
+            <button id="generateAdvisor" class="secondary" type="button">生成军师卡片</button>
+          </span>
+        </label>
+        <p id="advisorGenerationStatus" class="hint wide">提交后会调用 OpenClaw 中安装的女娲 skill 自动蒸馏人物 skill，完成后刷新候选人卡片。</p>
+      </div>
+      <div id="pathBrowser" class="path-browser hidden">
+        <div class="path-browser-header">
+          <strong id="pathBrowserTitle">选择路径</strong>
+          <button id="closePathBrowser" class="secondary" type="button">关闭</button>
+        </div>
+        <div id="pathBrowserCurrent" class="path-current"></div>
+        <div id="pathBrowserEntries" class="path-entries"></div>
+        <div class="actions-row">
+          <button id="chooseCurrentDir" class="secondary" type="button">选择当前文件夹</button>
+        </div>
+      </div>
+      <div class="advisor-settings">
+        <div class="section-title-row">
+          <h3>军师候选人</h3>
+          <span id="advisorCount" class="muted"></span>
+        </div>
+        <p class="hint">人物 skill 已安装在本项目中。请勾选 2-8 位军师；默认进行 2 轮定向答辩。</p>
+        <div id="advisorCandidates" class="advisor-grid"></div>
+      </div>
+      <div class="actions-row">
+        <button id="saveConfig">保存配置</button>
+        <button id="testLlm" class="secondary">测试连接</button>
+      </div>
+    </section>
+
+    <section class="panel input-panel">
+      <label for="idea"><h2>你的想法</h2></label>
+      <textarea id="idea" rows="7" placeholder="例如：我想做一个面向独立开发者的 AI 写作工具，帮助他们把零散想法整理成文章。"></textarea>
+      <div class="actions-row">
+        <button id="runMeeting">召开军师会议</button>
+        <button id="cancelMeeting" class="secondary hidden">停止会议</button>
+        <span id="status" class="status">准备就绪</span>
+      </div>
+      <div id="progressPanel" class="progress-panel hidden">
+        <div class="progress-meta">
+          <strong id="progressMessage">会议准备中</strong>
+          <span id="progressCount"></span>
+        </div>
+        <div class="progress-track"><div id="progressBar" class="progress-bar"></div></div>
+        <label class="progress-output-label" for="latestOutput">
+          上一步骤输出成果
+          <textarea id="latestOutput" rows="10" readonly placeholder="会议开始后，这里会展示刚完成步骤的输出成果。"></textarea>
+        </label>
+      </div>
+    </section>
+
+    <section id="result" class="result hidden">
+      <div id="disclaimer" class="notice"></div>
+
+      <section id="saveOptionsPanel" class="panel hidden">
+        <h2>保存选项</h2>
+        <p class="hint">SWOT 分析报告已默认保存。你可以选择额外保存简报纪要和全文记录。</p>
+        <label class="inline-option">
+          <input id="saveMinutes" type="checkbox">
+          保存简报纪要
+        </label>
+        <label class="inline-option">
+          <input id="saveFullRecord" type="checkbox">
+          保存全文记录
+        </label>
+        <div class="actions-row">
+          <button id="saveMeetingSelection" class="secondary">保存所选内容</button>
+          <span id="saveStatus" class="status"></span>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>想法摘要</h2>
+        <p id="ideaSummary"></p>
+      </section>
+
+      <section class="panel">
+        <h2>首轮独立意见</h2>
+        <div id="firstRound" class="cards"></div>
+      </section>
+
+      <section class="panel">
+        <h2>小秘书：共识与分歧</h2>
+        <h3>共识</h3>
+        <ul id="consensus"></ul>
+        <h3>分歧</h3>
+        <div id="disagreements"></div>
+      </section>
+
+      <section class="panel">
+        <h2>两轮定向答辩</h2>
+        <div id="debate"></div>
+      </section>
+
+      <section class="panel">
+        <h2>会议纪要</h2>
+        <p id="minutes" class="preline"></p>
+      </section>
+
+      <section class="panel">
+        <h2>SWOT 分析</h2>
+        <div id="swot" class="swot"></div>
+      </section>
+
+      <section class="panel">
+        <h2>行动建议</h2>
+        <ol id="actions"></ol>
+      </section>
+    </section>
+
+    <section class="panel">
+      <h2>已保存的报告</h2>
+      <div id="reports" class="reports"></div>
+    </section>
+  </main>
+  <script src="/static/app.js"></script>
+</body>
+</html>
